@@ -595,7 +595,7 @@
       <strong style="color:#34d399;">Protezione Dati Offline:</strong> I dati sono salvati in <em>IndexedDB</em> locale con richiesta di persistenza permanente su Android/Chrome. Esporta regolarmente il file JSON ogni <span id="cfgDaysText">7</span> giorni.
     </div>
 
-    <div class="version-footer">Versione 1.0</div>
+    <div class="version-footer">Versione 1.1</div>
   </section>
 </main>
 
@@ -619,7 +619,7 @@
 </nav>
 
 <script>
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const DB_NAME = 'KiaPwaDatabase';
 const DB_VERSION = 1;
 let db = null;
@@ -1222,7 +1222,7 @@ async function importJSON(event) {
     await refreshAll();
     alert('Importazione completata con successo.');
   } catch (err) {
-    alert('Errore durante l'importazione: ' + err.message);
+    alert("Errore durante l'importazione: " + err.message);
   }
   event.target.value = '';
 }
