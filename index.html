@@ -272,27 +272,10 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      flex-shrink: 0;
     }
-    .chart-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .chart-stage {
-      position: relative;
-      width: 100%;
-      height: 150px;
-    }
-    .chart-stage canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    .chart-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+    .chart-stage { position: relative; width: 100%; height: 150px; }
+    .chart-stage canvas { width: 100%; height: 100%; display: block; }
 
     /* DATA / CONFIG SCREEN */
     .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -317,13 +300,6 @@
       text-align: right;
       font-weight: 700;
       font-size: 12px;
-    }
-    .version-footer {
-      text-align: center;
-      font-size: 11px;
-      color: var(--muted);
-      padding: 4px 2px 8px;
-      flex-shrink: 0;
     }
 
     /* BOTTOM NAV */
@@ -528,9 +504,7 @@
         <span>Curva Km: Reale vs Contratto</span>
         <span style="color:#34d399;">— Reale &nbsp; <span style="color:#94a3b8;">-- Contratto</span></span>
       </div>
-      <div class="chart-stage">
-        <canvas id="kmChart"></canvas>
-      </div>
+      <div class="chart-stage"><canvas id="kmChart"></canvas></div>
     </div>
 
     <div class="chart-card">
@@ -538,9 +512,7 @@
         <span>Gasolio Stipato per Mese (Litri)</span>
         <span id="stFuelTot" style="color:#34d399;">Tot: 0,00 L</span>
       </div>
-      <div class="chart-stage">
-        <canvas id="fuelChart"></canvas>
-      </div>
+      <div class="chart-stage"><canvas id="fuelChart"></canvas></div>
     </div>
   </section>
 
@@ -594,8 +566,6 @@
     <div class="card" style="font-size:11px;color:var(--muted);line-height:1.4;">
       <strong style="color:#34d399;">Protezione Dati Offline:</strong> I dati sono salvati in <em>IndexedDB</em> locale con richiesta di persistenza permanente su Android/Chrome. Esporta regolarmente il file JSON ogni <span id="cfgDaysText">7</span> giorni.
     </div>
-
-    <div class="version-footer">Versione 1.1</div>
   </section>
 </main>
 
@@ -619,7 +589,6 @@
 </nav>
 
 <script>
-const APP_VERSION = '1.1';
 const DB_NAME = 'KiaPwaDatabase';
 const DB_VERSION = 1;
 let db = null;
@@ -1014,23 +983,21 @@ function drawKmChart() {
   const theoryVals = pts.map(p => cfg.startKm + Math.max(0, diffDays(cfg.startDate, p.date)) * dailyRate);
   const maxY = Math.max(...realVals, ...theoryVals) * 1.06;
 
+  // Grid
   ctx.strokeStyle = '#2d3b4e';
   ctx.lineWidth = 1;
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-
   for (let i = 0; i <= 4; i++) {
     const yVal = (maxY / 4) * i;
     const y = Math.round(padT + plotH - (yVal / maxY) * plotH) + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(W - padR, y);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.fillText(Math.round(yVal / 1000) + 'k', padL - 6, y);
   }
 
+  // Contract dashed line
   ctx.save();
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 1.75;
@@ -1045,6 +1012,7 @@ function drawKmChart() {
   ctx.stroke();
   ctx.restore();
 
+  // Real emerald line
   ctx.strokeStyle = '#10b981';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -1055,17 +1023,18 @@ function drawKmChart() {
   });
   ctx.stroke();
 
+  // X Labels (aligned inside plot bounds so end date is never clipped)
   ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textBaseline = 'top';
   const labelIndices = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
-  labelIndices.forEach((idx, pos) => {
-    const p = pts[idx];
+  labelIndices.forEach((i, pos) => {
+    const p = pts[i];
     const x = padL + (diffDays(minDate, p.date) / totalDays) * plotW;
     if (pos === 0) ctx.textAlign = 'left';
     else if (pos === labelIndices.length - 1) ctx.textAlign = 'right';
     else ctx.textAlign = 'center';
-    const shortDate = `${p.date.slice(8, 10)}/${p.date.slice(5, 7)}/${p.date.slice(2, 4)}`;
-    ctx.fillText(shortDate, x, padT + plotH + 6);
+    ctx.fillText(formatDateIT(p.date).slice(0, 5) + '/' + p.date.slice(2, 4), x, padT + plotH + 6);
   });
 }
 
@@ -1084,7 +1053,7 @@ function drawFuelChart() {
   const padL = 36, padR = 12, padT = 18, padB = 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-  const maxVal = Math.max(...keys.map(k => Math.abs(byMonth[k])), 10) * 1.22;
+  const maxVal = Math.max(...keys.map(k => byMonth[k]), 10) * 1.22;
 
   ctx.strokeStyle = '#2d3b4e';
   ctx.lineWidth = 1;
@@ -1092,14 +1061,10 @@ function drawFuelChart() {
   ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-
   for (let i = 0; i <= 3; i++) {
     const v = (maxVal / 3) * i;
     const y = Math.round(padT + plotH - (v / maxVal) * plotH) + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(W - padR, y);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
     ctx.fillText(Math.round(v) + 'L', padL - 5, y);
   }
 
@@ -1112,7 +1077,6 @@ function drawFuelChart() {
     const barH = Math.round((val / maxVal) * plotH);
     const x = Math.round(padL + idx * slotW + (slotW - barW) / 2);
     const y = padT + plotH - barH;
-
     ctx.fillStyle = '#10b981';
     ctx.fillRect(x, y, barW, barH);
 
@@ -1161,14 +1125,13 @@ async function saveConfigFromUI() {
 async function exportJSON() {
   const payload = {
     app: 'KIA_PWA',
-    version: APP_VERSION,
     exportedAt: new Date().toISOString(),
     config: state.config,
     km: state.kmList,
     fuel: state.fuelList
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  downloadBlob(blob, `KIA_PWA_v${APP_VERSION}_Backup_${todayISO()}.json`);
+  downloadBlob(blob, `KIA_PWA_Backup_${todayISO()}.json`);
   state.config.lastBackup = todayISO();
   await dbPut('config', state.config);
   checkBackupWarning();
@@ -1177,20 +1140,17 @@ async function exportJSON() {
 function exportCSV() {
   const cfg = state.config;
   const dailyRate = getDailyRate(cfg);
-  let csv = 'SEZIONE;DATA;VALORE_KM_O_LITRI;CATEGORIA_O_GG;DELTA_KM;NOTE
-';
+  let csv = 'SEZIONE;DATA;VALORE_KM_O_LITRI;CATEGORIA_O_GG;DELTA_KM;NOTE\n';
   state.kmList.forEach(r => {
     const gg = Math.max(0, diffDays(cfg.startDate, r.date));
     const delta = Math.round(cfg.startKm + gg * dailyRate) - r.km;
-    csv += `KM;${formatDateIT(r.date)};${r.km};${gg} gg;${delta};"${(r.note||'').replace(/"/g,'')}"
-`;
+    csv += `KM;${formatDateIT(r.date)};${r.km};${gg} gg;${delta};"${(r.note||'').replace(/"/g,'')}"\n`;
   });
   state.fuelList.forEach(f => {
-    csv += `GASOLIO;${formatDateIT(f.date)};${String(f.liters).replace('.',',')};${f.category};;"${(f.note||'').replace(/"/g,'')}"
-`;
+    csv += `GASOLIO;${formatDateIT(f.date)};${String(f.liters).replace('.',',')};${f.category};;"${(f.note||'').replace(/"/g,'')}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  downloadBlob(blob, `KIA_PWA_v${APP_VERSION}_Export_${todayISO()}.csv`);
+  downloadBlob(blob, `KIA_PWA_Export_${todayISO()}.csv`);
 }
 
 function downloadBlob(blob, filename) {
@@ -1222,7 +1182,7 @@ async function importJSON(event) {
     await refreshAll();
     alert('Importazione completata con successo.');
   } catch (err) {
-    alert("Errore durante l'importazione: " + err.message);
+    alert('Errore durante l\'importazione: ' + err.message);
   }
   event.target.value = '';
 }
@@ -1261,8 +1221,9 @@ async function refreshAll() {
 
 window.addEventListener('online', checkNetwork);
 window.addEventListener('offline', checkNetwork);
+
 window.addEventListener('resize', () => {
-  if (document.getElementById('scr-stats').classList.contains('active')) {
+  if (document.getElementById('scr-stats') && document.getElementById('scr-stats').classList.contains('active')) {
     renderStats();
   }
 });
