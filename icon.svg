@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <rect x="24" y="24" width="464" height="464" rx="80" fill="none" stroke="#10b981" stroke-width="16"/>
+  <text x="256" y="235" font-family="sans-serif" font-weight="900" font-size="130" fill="#10b981" text-anchor="middle">KIA</text>
+  <text x="256" y="340" font-family="sans-serif" font-weight="700" font-size="64" fill="#f8fafc" text-anchor="middle">KM &amp; FUEL</text>
+</svg>

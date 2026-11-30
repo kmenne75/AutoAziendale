@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>KIA PWA - Noleggio &amp; Taniche</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --header-bg: #132a27;
+      --border: #2d3b4e;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    /* TOP BAR */
+    header {
+      background: var(--header-bg);
+      border-bottom: 1px solid #1f443e;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; color: #fff; }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-off { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    /* ALERT BANNER */
+    .backup-banner {
+      background: #78350f;
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #b45309;
+      flex-shrink: 0;
+    }
+    .backup-banner button {
+      background: #f59e0b;
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* MAIN VIEWPORT */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .screen { display: none; flex-direction: column; gap: 8px; height: 100%; }
+    .screen.active { display: flex; }
+
+    /* KPI STRIP */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .kpi-item { border-right: 1px solid var(--border); padding: 0 4px; }
+    .kpi-item:last-child { border-right: none; }
+    .kpi-val { font-size: 14px; font-weight: 800; line-height: 1.2; }
+    .kpi-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .pos { color: #34d399; }
+    .neg { color: #f87171; }
+
+    /* COMPACT FORM */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px;
+      flex-shrink: 0;
+    }
+    .form-grid-km {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.85fr;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px;
+    }
+    .form-grid-fuel {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr 1fr;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .form-row-fuel-2 {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 5px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+    }
+    .field label { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+    .field input, .field select {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      width: 100%;
+      padding: 1px 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.7; }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 0 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 36px;
+    }
+    .btn-primary { background: var(--primary); color: #042f2e; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+
+    .preview-bar {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      text-align: center;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* HIGH DENSITY TABLE */
+    .table-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+    .table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 140px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--header-bg);
+      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 5px 4px;
+      text-align: right;
+      border-bottom: 1px solid #1f443e;
+      z-index: 1;
+    }
+    thead th:first-child { text-align: left; padding-left: 7px; }
+    thead th:last-child { text-align: center; width: 32px; }
+    tbody td {
+      padding: 5px 4px;
+      border-bottom: 1px solid rgba(45, 59, 78, 0.5);
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+    tbody td:first-child { text-align: left; padding-left: 7px; font-weight: 600; }
+    tbody td:last-child { text-align: center; padding: 2px; }
+    .note-sub { display: block; font-size: 9px; color: var(--muted); font-weight: 400; max-width: 85px; overflow: hidden; text-overflow: ellipsis; }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
+      border-radius: 4px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* STATS SCREEN */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    .stat-box .lbl { font-size: 10px; color: var(--muted); }
+    .stat-box .val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .chart-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+    canvas { width: 100%; height: 145px; display: block; }
+
+    /* DATA / CONFIG SCREEN */
+    .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .config-list { display: flex; flex-direction: column; gap: 5px; }
+    .config-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+    .config-row label { font-size: 12px; color: var(--text); }
+    .config-row input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 4px;
+      padding: 4px 6px;
+      width: 115px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* BOTTOM NAV */
+    nav {
+      background: var(--header-bg);
+      border-top: 1px solid #1f443e;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px 0;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: #34d399; }
+    .nav-btn .pill {
+      padding: 2px 12px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn.active .pill { background: rgba(16, 185, 129, 0.22); }
+    svg.ico { width: 16px; height: 16px; fill: currentColor; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>KIA PWA</h1>
+    <span id="netBadge" class="badge badge-ok">OFFLINE OK</span>
+    <span id="dbBadge" class="badge badge-ok">DB PROTETTO</span>
+  </div>
+  <span id="todayLabel" style="font-size:11px;color:#a7f3d0;font-weight:700;"></span>
+</header>
+
+<div id="backupBanner" class="backup-banner">
+  <span id="backupBannerText">AVVISO BACKUP: soglia 7 giorni superata</span>
+  <button onclick="exportJSON()">Backup Ora</button>
+</div>
+
+<main>
+  <!-- SCREEN 1: CHILOMETRI -->
+  <section id="scr-km" class="screen active">
+    <div class="kpi-strip">
+      <div class="kpi-item">
+        <div id="kpiDelta" class="kpi-val pos">+0 km</div>
+        <div id="kpiDeltaLbl" class="kpi-lbl">Risparmiati</div>
+      </div>
+      <div class="kpi-item">
+        <div id="kpiTeorici" class="kpi-val">0 km</div>
+        <div class="kpi-lbl">Teorici</div>
+      </div>
+      <div class="kpi-item">
+        <div id="kpiMediaMese" class="kpi-val">0</div>
+        <div class="kpi-lbl">Km/Mese Medi</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-grid-km">
+        <div class="field">
+          <label>Data (modificabile)</label>
+          <input type="date" id="kmDate" oninput="updateKmPreview()" />
+        </div>
+        <div class="field">
+          <label>Km Odometro</label>
+          <input type="number" id="kmVal" inputmode="numeric" placeholder="es. 45500" oninput="updateKmPreview()" />
+        </div>
+        <div class="field">
+          <label>Target/gg</label>
+          <input type="text" id="kmTargetDisplay" readonly style="color:#6ee7b7;" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label>Nota (opzionale)</label>
+          <input type="text" id="kmNote" placeholder="es. Ferie, Viaggio A/R..." />
+        </div>
+        <button class="btn btn-primary" onclick="addKmRecord()">+ Salva</button>
+      </div>
+    </div>
+
+    <div id="kmPreview" class="preview-bar">Inserisci i km per vedere l'anteprima del delta</div>
+
+    <div class="table-header-row">
+      <span>Storico Km (<span id="kmCount">0</span>)</span>
+      <span id="kmLastInfo"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Km</th>
+            <th>GG</th>
+            <th>Delta</th>
+            <th>Media/M</th>
+            <th>Del</th>
+          </tr>
+        </thead>
+        <tbody id="kmTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: GASOLIO / TANICHE -->
+  <section id="scr-fuel" class="screen">
+    <div class="kpi-strip" style="grid-template-columns: 1fr 1fr;">
+      <div class="kpi-item">
+        <div id="fuelPersTot" class="kpi-val pos">0,00 L</div>
+        <div class="kpi-lbl">Taniche Personale</div>
+      </div>
+      <div class="kpi-item">
+        <div id="fuelAzTot" class="kpi-val" style="color:#38bdf8;">0,00 L</div>
+        <div class="kpi-lbl">Taniche Aziendale</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-grid-fuel">
+        <div class="field">
+          <label>Data (modificabile)</label>
+          <input type="date" id="fuelDate" />
+        </div>
+        <div class="field">
+          <label>Litri</label>
+          <input type="number" step="0.01" inputmode="decimal" id="fuelLiters" placeholder="10.00" />
+        </div>
+        <div class="field">
+          <label>Categoria</label>
+          <select id="fuelCat">
+            <option value="Personale">Personale</option>
+            <option value="Aziendale">Aziendale</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-fuel-2">
+        <div class="field">
+          <label>Nota</label>
+          <input type="text" id="fuelNote" placeholder="es. Tanica 20L..." />
+        </div>
+        <button class="btn btn-primary" onclick="addFuelRecord(1)">+ Carico</button>
+        <button class="btn btn-danger" onclick="addFuelRecord(-1)">- Prelievo</button>
+      </div>
+    </div>
+
+    <div class="table-header-row">
+      <span>Movimenti Taniche (<span id="fuelCount">0</span>)</span>
+      <span id="fuelAutonomia"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Litri</th>
+            <th>Tipo</th>
+            <th>Note</th>
+            <th>Del</th>
+          </tr>
+        </thead>
+        <tbody id="fuelTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: STATISTICHE -->
+  <section id="scr-stats" class="screen">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="lbl">Delta Attuale Noleggio</div>
+        <div id="stDelta" class="val pos">+0 km</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">Media Reale / Giorno</div>
+        <div id="stMediaGg" class="val">0,0 km/g</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">Target Contratto / Giorno</div>
+        <div id="stTargetGg" class="val" style="color:#6ee7b7;">95,9 km/g</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">Proiezione Fine 48 Mesi</div>
+        <div id="stProj" class="val">0 km</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span>Curva Km: Reale vs Contratto</span>
+        <span style="color:#34d399;">— Reale &nbsp; <span style="color:#94a3b8;">-- Contratto</span></span>
+      </div>
+      <canvas id="kmChart" width="600" height="260"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span>Gasolio Stipato per Mese (Litri)</span>
+        <span id="stFuelTot" style="color:#34d399;">Tot: 0,00 L</span>
+      </div>
+      <canvas id="fuelChart" width="600" height="220"></canvas>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: DATI & CONFIGURAZIONI -->
+  <section id="scr-data" class="screen">
+    <div class="card" style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:700;font-size:12px;">ESPORTA &amp; IMPORTA DATABASE</span>
+        <span id="lastBackupLabel" style="font-size:10px;color:var(--muted);">Mai esportato</span>
+      </div>
+      <div class="btn-grid-2">
+        <button class="btn btn-primary" onclick="exportJSON()">Esporta Backup JSON</button>
+        <button class="btn btn-secondary" onclick="exportCSV()">Esporta CSV Excel</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Importa File JSON</button>
+        <button class="btn btn-danger" onclick="resetToExcelSeed()">Ripristina Dati Excel</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:6px;">
+      <div style="font-weight:700;font-size:12px;">CONFIGURAZIONE CONTRATTUALE</div>
+      <div class="config-list">
+        <div class="config-row">
+          <label>Data inizio noleggio</label>
+          <input type="date" id="cfgStartDate" />
+        </div>
+        <div class="config-row">
+          <label>Chilometri iniziali</label>
+          <input type="number" id="cfgStartKm" />
+        </div>
+        <div class="config-row">
+          <label>Quota km mensili</label>
+          <input type="number" id="cfgMonthlyKm" />
+        </div>
+        <div class="config-row">
+          <label>Durata contratto (mesi)</label>
+          <input type="number" id="cfgMonths" />
+        </div>
+        <div class="config-row">
+          <label>Soglia avviso backup (gg)</label>
+          <input type="number" id="cfgBackupDays" />
+        </div>
+        <div class="config-row">
+          <label>Consumo stimato (km/L)</label>
+          <input type="number" step="0.1" id="cfgConsumption" />
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="saveConfigFromUI()">Salva Configurazioni</button>
+    </div>
+
+    <div class="card" style="font-size:11px;color:var(--muted);line-height:1.4;">
+      <strong style="color:#34d399;">Protezione Dati Offline:</strong> I dati sono salvati in <em>IndexedDB</em> locale con richiesta di persistenza permanente su Android/Chrome. Esporta regolarmente il file JSON ogni <span id="cfgDaysText">7</span> giorni.
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="nav-btn active" onclick="switchTab('km', this)">
+    <span class="pill"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-8 8c0 2.97 1.62 5.56 4.02 6.94l1.01-1.73A6 6 0 1 1 18 12c0 1.98-.96 3.73-2.44 4.82l1.18 1.6A7.98 7.98 0 0 0 20 12a8 8 0 0 0-8-8zm1 8.41V7h-2v6.24l4.12 4.12 1.41-1.41L13 12.41z"/></svg></span>
+    <span>Km</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('fuel', this)">
+    <span class="pill"><svg class="ico" viewBox="0 0 24 24"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33a2.5 2.5 0 0 0 2.5 2.5c.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14a2 2 0 0 0-2-2h-1V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16h10v-7.5h1.5v5a2.5 2.5 0 0 0 5 0V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg></span>
+    <span>Gasolio</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('stats', this)">
+    <span class="pill"><svg class="ico" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg></span>
+    <span>Statistiche</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('data', this)">
+    <span class="pill"><svg class="ico" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></span>
+    <span>Dati</span>
+  </button>
+</nav>
+
+<script>
+const DB_NAME = 'KiaPwaDatabase';
+const DB_VERSION = 1;
+let db = null;
+
+const DEFAULT_CONFIG = {
+  id: 'main',
+  startDate: '2025-05-13',
+  startKm: 25,
+  monthlyKm: 2917,
+  months: 48,
+  backupDays: 7,
+  consumption: 18.0,
+  lastBackup: null
+};
+
+const SEED_KM = [
+  { date: '2025-05-13', km: 25, note: 'Inizio noleggio' },
+  { date: '2025-07-22', km: 7231, note: '' },
+  { date: '2025-08-07', km: 7703, note: '' },
+  { date: '2025-08-31', km: 8598, note: '' },
+  { date: '2026-03-29', km: 27021, note: '' },
+  { date: '2026-04-13', km: 28280, note: '' },
+  { date: '2026-05-13', km: 29992, note: '' },
+  { date: '2026-06-15', km: 33082, note: '' },
+  { date: '2026-07-16', km: 35470, note: '' },
+  { date: '2026-07-20', km: 36261, note: '' },
+  { date: '2026-08-14', km: 38276, note: 'Ferie agosto' },
+  { date: '2026-09-13', km: 40065, note: '' },
+  { date: '2026-09-21', km: 40399, note: '' },
+  { date: '2026-10-15', km: 42235, note: '' },
+  { date: '2026-11-16', km: 44350, note: '' },
+  { date: '2026-11-29', km: 45129, note: '' }
+];
+
+const SEED_FUEL = [
+  { date: '2026-09-10', liters: 10.00, category: 'Personale', note: '' },
+  { date: '2026-09-24', liters: 12.00, category: 'Personale', note: '' },
+  { date: '2026-10-12', liters: 12.00, category: 'Personale', note: '' },
+  { date: '2026-10-30', liters: 5.00, category: 'Personale', note: '' },
+  { date: '2026-11-15', liters: 14.80, category: 'Personale', note: '' }
+];
+
+let state = {
+  config: { ...DEFAULT_CONFIG },
+  kmList: [],
+  fuelList: []
+};
+
+function todayISO() {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off * 60000);
+  return local.toISOString().split('T')[0];
+}
+
+function formatDateIT(iso) {
+  if (!iso) return '-';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatNum(n, dec = 0) {
+  return Number(n).toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function diffDays(d1ISO, d2ISO) {
+  const t1 = Date.UTC(...d1ISO.split('-').map((v, i) => i === 1 ? Number(v) - 1 : Number(v)));
+  const t2 = Date.UTC(...d2ISO.split('-').map((v, i) => i === 1 ? Number(v) - 1 : Number(v)));
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function getDailyRate(cfg) {
+  return (cfg.monthlyKm * 12) / 365;
+}
+
+// INDEXEDDB SETUP
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('config')) d.createObjectStore('config', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('km')) d.createObjectStore('km', { keyPath: 'id', autoIncrement: true });
+      if (!d.objectStoreNames.contains('fuel')) d.createObjectStore('fuel', { keyPath: 'id', autoIncrement: true });
+    };
+    req.onsuccess = (e) => {
+      db = e.target.result;
+      resolve(db);
+    };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetAll(store) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+  });
+}
+
+function dbPut(store, item) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).put(item);
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+function dbDelete(store, id) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).delete(id);
+    req.onsuccess = () => resolve();
+  });
+}
+
+function dbClear(store) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).clear();
+    req.onsuccess = () => resolve();
+  });
+}
+
+async function seedIfEmpty() {
+  const cfgs = await dbGetAll('config');
+  if (cfgs.length === 0) {
+    await dbPut('config', { ...DEFAULT_CONFIG, lastBackup: todayISO() });
+    for (const r of SEED_KM) await dbPut('km', r);
+    for (const f of SEED_FUEL) await dbPut('fuel', f);
+  }
+}
+
+async function loadState() {
+  const cfgs = await dbGetAll('config');
+  state.config = cfgs[0] ? { ...DEFAULT_CONFIG, ...cfgs[0] } : { ...DEFAULT_CONFIG };
+  state.kmList = await dbGetAll('km');
+  state.fuelList = await dbGetAll('fuel');
+  state.kmList.sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km);
+  state.fuelList.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+async function requestPersistentStorage() {
+  const badge = document.getElementById('dbBadge');
+  if (navigator.storage && navigator.storage.persist) {
+    const granted = await navigator.storage.persist();
+    badge.textContent = granted ? 'DB PROTETTO' : 'DB LOCALE';
+    badge.className = granted ? 'badge badge-ok' : 'badge badge-warn';
+  }
+}
+
+function checkNetwork() {
+  const badge = document.getElementById('netBadge');
+  if (navigator.onLine) {
+    badge.textContent = 'ONLINE / PWA';
+    badge.className = 'badge badge-ok';
+  } else {
+    badge.textContent = 'OFFLINE OK';
+    badge.className = 'badge badge-off';
+  }
+}
+
+function checkBackupWarning() {
+  const banner = document.getElementById('backupBanner');
+  const lbl = document.getElementById('lastBackupLabel');
+  const last = state.config.lastBackup;
+  if (!last) {
+    banner.style.display = 'flex';
+    lbl.textContent = 'Nessun backup eseguito';
+    return;
+  }
+  const days = diffDays(last, todayISO());
+  lbl.textContent = `Ultimo: ${formatDateIT(last)} (${days} gg fa)`;
+  if (days >= state.config.backupDays) {
+    document.getElementById('backupBannerText').textContent = `AVVISO BACKUP: ${days} gg dall'ultimo salvataggio (soglia ${state.config.backupDays} gg)`;
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// RENDER FUNCTIONS
+function renderKm() {
+  const cfg = state.config;
+  const dailyRate = getDailyRate(cfg);
+  document.getElementById('kmTargetDisplay').value = `${formatNum(dailyRate, 2)} km/g`;
+  document.getElementById('kmCount').textContent = state.kmList.length;
+
+  const tbody = document.getElementById('kmTableBody');
+  tbody.innerHTML = '';
+
+  if (state.kmList.length > 0) {
+    const latest = state.kmList[0];
+    const gg = Math.max(0, diffDays(cfg.startDate, latest.date));
+    const teorici = Math.round(cfg.startKm + gg * dailyRate);
+    const delta = teorici - latest.km;
+    const mediaMese = gg > 0 ? Math.round(((latest.km - cfg.startKm) / gg) * 30.4167) : 0;
+
+    const kpiDelta = document.getElementById('kpiDelta');
+    kpiDelta.textContent = `${delta >= 0 ? '+' : ''}${formatNum(delta)} km`;
+    kpiDelta.className = `kpi-val ${delta >= 0 ? 'pos' : 'neg'}`;
+    document.getElementById('kpiDeltaLbl').textContent = delta >= 0 ? 'Risparmiati' : 'Oltre soglia';
+    document.getElementById('kpiTeorici').textContent = `${formatNum(teorici)} km`;
+    document.getElementById('kpiMediaMese').textContent = formatNum(mediaMese);
+    document.getElementById('kmLastInfo').textContent = `Ultima: ${formatNum(latest.km)} km`;
+  }
+
+  state.kmList.forEach((row) => {
+    const gg = Math.max(0, diffDays(cfg.startDate, row.date));
+    const teorici = Math.round(cfg.startKm + gg * dailyRate);
+    const delta = teorici - row.km;
+    const mediaMese = gg > 0 ? Math.round(((row.km - cfg.startKm) / gg) * 30.4167) : 0;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${formatDateIT(row.date)}${row.note ? `<span class="note-sub">${escapeHtml(row.note)}</span>` : ''}</td>
+      <td><strong>${formatNum(row.km)}</strong></td>
+      <td>${gg}</td>
+      <td class="${delta >= 0 ? 'pos' : 'neg'}"><strong>${delta >= 0 ? '+' : ''}${formatNum(delta)}</strong></td>
+      <td>${gg > 0 ? formatNum(mediaMese) : '-'}</td>
+      <td>
+        <button class="del-btn" title="Elimina" onclick="deleteKm(${row.id})">
+          <svg class="ico" style="width:13px;height:13px;" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateKmPreview() {
+  const dateVal = document.getElementById('kmDate').value;
+  const kmVal = Number(document.getElementById('kmVal').value);
+  const prevBox = document.getElementById('kmPreview');
+  if (!dateVal || !kmVal) {
+    prevBox.innerHTML = "Inserisci i km per vedere l'anteprima del delta";
+    return;
+  }
+  const cfg = state.config;
+  const dailyRate = getDailyRate(cfg);
+  const gg = Math.max(0, diffDays(cfg.startDate, dateVal));
+  const teorici = Math.round(cfg.startKm + gg * dailyRate);
+  const delta = teorici - kmVal;
+  const lastKm = state.kmList.length > 0 ? state.kmList[0].km : cfg.startKm;
+  const diffLast = kmVal - lastKm;
+  const cls = delta >= 0 ? 'pos' : 'neg';
+  prevBox.innerHTML = `Percorsi: <strong>${diffLast >= 0 ? '+' : ''}${formatNum(diffLast)} km</strong> | Teorici: <strong>${formatNum(teorici)} km</strong> | Delta: <strong class="${cls}">${delta >= 0 ? '+' : ''}${formatNum(delta)} km</strong>`;
+}
+
+async function addKmRecord() {
+  const date = document.getElementById('kmDate').value;
+  const km = Number(document.getElementById('kmVal').value);
+  const note = document.getElementById('kmNote').value.trim();
+  if (!date || !km || km <= 0) {
+    alert('Inserisci una data valida e i chilometri.');
+    return;
+  }
+  await dbPut('km', { date, km, note });
+  document.getElementById('kmVal').value = '';
+  document.getElementById('kmNote').value = '';
+  document.getElementById('kmDate').value = todayISO();
+  updateKmPreview();
+  await refreshAll();
+}
+
+async function deleteKm(id) {
+  if (!confirm('Eliminare questa rilevazione chilometrica?')) return;
+  await dbDelete('km', id);
+  await refreshAll();
+}
+
+function renderFuel() {
+  let pers = 0, az = 0;
+  state.fuelList.forEach((f) => {
+    if (f.category === 'Personale') pers += Number(f.liters);
+    else az += Number(f.liters);
+  });
+  document.getElementById('fuelPersTot').textContent = `${formatNum(pers, 2)} L`;
+  document.getElementById('fuelAzTot').textContent = `${formatNum(az, 2)} L`;
+  document.getElementById('fuelCount').textContent = state.fuelList.length;
+  const autoKm = Math.round((pers + az) * state.config.consumption);
+  document.getElementById('fuelAutonomia').textContent = `Autonomia stimata: ~${formatNum(autoKm)} km`;
+
+  const tbody = document.getElementById('fuelTableBody');
+  tbody.innerHTML = '';
+  state.fuelList.forEach((row) => {
+    const val = Number(row.liters);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${formatDateIT(row.date)}</td>
+      <td class="${val >= 0 ? 'pos' : 'neg'}"><strong>${val >= 0 ? '+' : ''}${formatNum(val, 2)} L</strong></td>
+      <td>${escapeHtml(row.category)}</td>
+      <td style="max-width:95px;overflow:hidden;text-overflow:ellipsis;">${row.note ? escapeHtml(row.note) : '-'}</td>
+      <td>
+        <button class="del-btn" title="Elimina" onclick="deleteFuel(${row.id})">
+          <svg class="ico" style="width:13px;height:13px;" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function addFuelRecord(sign) {
+  const date = document.getElementById('fuelDate').value;
+  const raw = Number(document.getElementById('fuelLiters').value);
+  const category = document.getElementById('fuelCat').value;
+  const note = document.getElementById('fuelNote').value.trim();
+  if (!date || !raw || raw <= 0) {
+    alert('Inserisci data e litri validi.');
+    return;
+  }
+  await dbPut('fuel', { date, liters: raw * sign, category, note });
+  document.getElementById('fuelLiters').value = '';
+  document.getElementById('fuelNote').value = '';
+  document.getElementById('fuelDate').value = todayISO();
+  await refreshAll();
+}
+
+async function deleteFuel(id) {
+  if (!confirm('Eliminare questo movimento gasolio?')) return;
+  await dbDelete('fuel', id);
+  await refreshAll();
+}
+
+function renderStats() {
+  const cfg = state.config;
+  const dailyRate = getDailyRate(cfg);
+  document.getElementById('stTargetGg').textContent = `${formatNum(dailyRate, 1)} km/g`;
+
+  if (state.kmList.length > 0) {
+    const latest = state.kmList[0];
+    const gg = Math.max(1, diffDays(cfg.startDate, latest.date));
+    const teorici = Math.round(cfg.startKm + gg * dailyRate);
+    const delta = teorici - latest.km;
+    const mediaGg = (latest.km - cfg.startKm) / gg;
+    const totalContractDays = Math.round((cfg.months / 12) * 365);
+    const projKm = Math.round(cfg.startKm + mediaGg * totalContractDays);
+
+    const stDelta = document.getElementById('stDelta');
+    stDelta.textContent = `${delta >= 0 ? '+' : ''}${formatNum(delta)} km`;
+    stDelta.className = `val ${delta >= 0 ? 'pos' : 'neg'}`;
+    document.getElementById('stMediaGg').textContent = `${formatNum(mediaGg, 1)} km/g`;
+    document.getElementById('stProj').textContent = `${formatNum(projKm)} km`;
+  }
+
+  const totFuel = state.fuelList.reduce((acc, f) => acc + Number(f.liters), 0);
+  document.getElementById('stFuelTot').textContent = `Tot: ${formatNum(totFuel, 2)} L`;
+
+  drawKmChart();
+  drawFuelChart();
+}
+
+function drawKmChart() {
+  const canvas = document.getElementById('kmChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pts = [...state.kmList].sort((a, b) => a.date.localeCompare(b.date));
+  if (pts.length < 2) return;
+
+  const cfg = state.config;
+  const dailyRate = getDailyRate(cfg);
+  const padL = 52, padR = 16, padT = 16, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const minDate = pts[0].date;
+  const maxDate = pts[pts.length - 1].date;
+  const totalDays = Math.max(1, diffDays(minDate, maxDate));
+
+  const realVals = pts.map(p => p.km);
+  const theoryVals = pts.map(p => cfg.startKm + Math.max(0, diffDays(cfg.startDate, p.date)) * dailyRate);
+  const maxY = Math.max(...realVals, ...theoryVals) * 1.05;
+
+  // Grid
+  ctx.strokeStyle = '#2d3b4e';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '16px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const yVal = (maxY / 4) * i;
+    const y = padT + plotH - (yVal / maxY) * plotH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(yVal / 1000) + 'k', padL - 6, y + 5);
+  }
+
+  // Contract dashed line
+  ctx.save();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    const x = padL + (diffDays(minDate, p.date) / totalDays) * plotW;
+    const tVal = cfg.startKm + Math.max(0, diffDays(cfg.startDate, p.date)) * dailyRate;
+    const y = padT + plotH - (tVal / maxY) * plotH;
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  // Real emerald line
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    const x = padL + (diffDays(minDate, p.date) / totalDays) * plotW;
+    const y = padT + plotH - (p.km / maxY) * plotH;
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // X Labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'center';
+  ctx.font = '15px sans-serif';
+  [0, Math.floor(pts.length / 2), pts.length - 1].forEach(i => {
+    const p = pts[i];
+    const x = padL + (diffDays(minDate, p.date) / totalDays) * plotW;
+    ctx.fillText(formatDateIT(p.date).slice(0, 5) + '/' + p.date.slice(2, 4), x, H - 8);
+  });
+}
+
+function drawFuelChart() {
+  const canvas = document.getElementById('fuelChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const byMonth = {};
+  state.fuelList.forEach(f => {
+    const ym = f.date.slice(0, 7);
+    byMonth[ym] = (byMonth[ym] || 0) + Number(f.liters);
+  });
+  const keys = Object.keys(byMonth).sort();
+  if (keys.length === 0) return;
+
+  const padL = 44, padR = 16, padT = 16, padB = 32;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxVal = Math.max(...keys.map(k => byMonth[k]), 10) * 1.15;
+
+  ctx.strokeStyle = '#2d3b4e';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '15px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const v = (maxVal / 3) * i;
+    const y = padT + plotH - (v / maxVal) * plotH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(v) + 'L', padL - 6, y + 5);
+  }
+
+  const slotW = plotW / keys.length;
+  const barW = Math.min(64, slotW * 0.58);
+  const mesi = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+
+  keys.forEach((k, idx) => {
+    const val = Math.max(0, byMonth[k]);
+    const barH = (val / maxVal) * plotH;
+    const x = padL + idx * slotW + (slotW - barW) / 2;
+    const y = padT + plotH - barH;
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(x, y, barW, barH);
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(formatNum(val, 1), x + barW / 2, y - 5);
+
+    const [yy, mm] = k.split('-');
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`${mesi[Number(mm) - 1]} ${yy.slice(2)}`, x + barW / 2, H - 8);
+  });
+}
+
+function renderConfig() {
+  const c = state.config;
+  document.getElementById('cfgStartDate').value = c.startDate;
+  document.getElementById('cfgStartKm').value = c.startKm;
+  document.getElementById('cfgMonthlyKm').value = c.monthlyKm;
+  document.getElementById('cfgMonths').value = c.months;
+  document.getElementById('cfgBackupDays').value = c.backupDays;
+  document.getElementById('cfgConsumption').value = c.consumption;
+  document.getElementById('cfgDaysText').textContent = c.backupDays;
+}
+
+async function saveConfigFromUI() {
+  const updated = {
+    ...state.config,
+    id: 'main',
+    startDate: document.getElementById('cfgStartDate').value || '2025-05-13',
+    startKm: Number(document.getElementById('cfgStartKm').value) || 0,
+    monthlyKm: Number(document.getElementById('cfgMonthlyKm').value) || 2917,
+    months: Number(document.getElementById('cfgMonths').value) || 48,
+    backupDays: Number(document.getElementById('cfgBackupDays').value) || 7,
+    consumption: Number(document.getElementById('cfgConsumption').value) || 18.0
+  };
+  await dbPut('config', updated);
+  await refreshAll();
+  alert('Configurazioni salvate.');
+}
+
+// BACKUP & EXPORT/IMPORT
+async function exportJSON() {
+  const payload = {
+    app: 'KIA_PWA',
+    exportedAt: new Date().toISOString(),
+    config: state.config,
+    km: state.kmList,
+    fuel: state.fuelList
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, `KIA_PWA_Backup_${todayISO()}.json`);
+  state.config.lastBackup = todayISO();
+  await dbPut('config', state.config);
+  checkBackupWarning();
+}
+
+function exportCSV() {
+  const cfg = state.config;
+  const dailyRate = getDailyRate(cfg);
+  let csv = 'SEZIONE;DATA;VALORE_KM_O_LITRI;CATEGORIA_O_GG;DELTA_KM;NOTE\n';
+  state.kmList.forEach(r => {
+    const gg = Math.max(0, diffDays(cfg.startDate, r.date));
+    const delta = Math.round(cfg.startKm + gg * dailyRate) - r.km;
+    csv += `KM;${formatDateIT(r.date)};${r.km};${gg} gg;${delta};"${(r.note||'').replace(/"/g,'')}"\n`;
+  });
+  state.fuelList.forEach(f => {
+    csv += `GASOLIO;${formatDateIT(f.date)};${String(f.liters).replace('.',',')};${f.category};;"${(f.note||'').replace(/"/g,'')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  downloadBlob(blob, `KIA_PWA_Export_${todayISO()}.csv`);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+async function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!Array.isArray(data.km) || !Array.isArray(data.fuel)) {
+      throw new Error('Formato file non valido');
+    }
+    if (!confirm(`Importare ${data.km.length} rilevazioni km e ${data.fuel.length} movimenti gasolio? I dati attuali verranno sostituiti.`)) return;
+    await dbClear('km');
+    await dbClear('fuel');
+    if (data.config) await dbPut('config', { ...DEFAULT_CONFIG, ...data.config, id: 'main' });
+    for (const k of data.km) { const { id, ...rest } = k; await dbPut('km', rest); }
+    for (const f of data.fuel) { const { id, ...rest } = f; await dbPut('fuel', rest); }
+    await refreshAll();
+    alert('Importazione completata con successo.');
+  } catch (err) {
+    alert('Errore durante l\'importazione: ' + err.message);
+  }
+  event.target.value = '';
+}
+
+async function resetToExcelSeed() {
+  if (!confirm('Ripristinare i dati originali del foglio Excel? Eventuali nuovi inserimenti non esportati andranno persi.')) return;
+  await dbClear('km');
+  await dbClear('fuel');
+  await dbPut('config', { ...DEFAULT_CONFIG, lastBackup: todayISO() });
+  for (const r of SEED_KM) await dbPut('km', r);
+  for (const f of SEED_FUEL) await dbPut('fuel', f);
+  await refreshAll();
+  alert('Dati Excel ripristinati.');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`scr-${tab}`).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'stats') renderStats();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+async function refreshAll() {
+  await loadState();
+  renderKm();
+  renderFuel();
+  renderStats();
+  renderConfig();
+  checkBackupWarning();
+}
+
+window.addEventListener('online', checkNetwork);
+window.addEventListener('offline', checkNetwork);
+
+(async function boot() {
+  const today = todayISO();
+  document.getElementById('todayLabel').textContent = formatDateIT(today);
+  document.getElementById('kmDate').value = today;
+  document.getElementById('fuelDate').value = today;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  checkNetwork();
+  await initDB();
+  await requestPersistentStorage();
+  await seedIfEmpty();
+  await refreshAll();
+})();
+</script>
+</body>
+</html>
