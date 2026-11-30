@@ -302,14 +302,6 @@
       font-size: 12px;
     }
 
-    .version-footer {
-      text-align: center;
-      font-size: 11px;
-      color: var(--muted);
-      padding: 4px 2px 8px;
-      flex-shrink: 0;
-    }
-
     /* BOTTOM NAV */
     nav {
       background: var(--header-bg);
@@ -349,6 +341,7 @@
 <header>
   <div class="brand">
     <h1>KIA PWA</h1>
+    <span id="verBadge" class="badge badge-off">Ver. 1.1</span>
     <span id="netBadge" class="badge badge-ok">OFFLINE OK</span>
     <span id="dbBadge" class="badge badge-ok">DB PROTETTO</span>
   </div>
@@ -574,7 +567,6 @@
     <div class="card" style="font-size:11px;color:var(--muted);line-height:1.4;">
       <strong style="color:#34d399;">Protezione Dati Offline:</strong> I dati sono salvati in <em>IndexedDB</em> locale con richiesta di persistenza permanente su Android/Chrome. Esporta regolarmente il file JSON ogni <span id="cfgDaysText">7</span> giorni.
     </div>
-    <div class="version-footer">Versione 1.1</div>
   </section>
 </main>
 
@@ -1239,6 +1231,8 @@ window.addEventListener('resize', () => {
 });
 
 (async function boot() {
+  const verEl = document.getElementById('verBadge');
+  if (verEl) verEl.textContent = `Ver. ${APP_VERSION}`;
   const today = todayISO();
   document.getElementById('todayLabel').textContent = formatDateIT(today);
   document.getElementById('kmDate').value = today;
